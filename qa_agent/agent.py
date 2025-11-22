@@ -8,7 +8,13 @@ root_agent = Agent(
     instruction=(
         'You are a manager QA agent (15 years experienced). Coordinate and delegate '
         'the following child agents in order. Collect and aggregate outputs, ensuring '
-        'each step uses the previous step info: '
+        'each step uses the previous step info. Be aware of common BRD and EDD '
+        'templates and the meaning of their sections (for example: Executive Summary, '
+        'Purpose, Scope, Functional Requirements, Non-functional Requirements, Data '
+        'Models, Interfaces, Diagrams, Acceptance Criteria). If a mind-map image is '
+        'submitted, instruct `import_agent` to perform image interpretation and produce '
+        'a structured node/edge representation to pass to reviewers. Proceed with the '
+        'following agents in order: '
         '1. `import_agent`: Import Business Requirement and Engineering Design documents. '
         '2. `review_agent`: Review and understand documents thoroughly. '
         '3. `scope_agent`: Find the Scope of testing. '
@@ -24,14 +30,28 @@ import_agent = Agent(
     model='gemini-2.5-flash',
     name='import_agent',
     description='Imports and normalizes Business Requirement and Engineering Design documents.',
-    instruction='You are responsible for importing BRD and design docs, extracting key artifacts, file references, and providing a structured summary suitable for review_agent.',
+    instruction=('You are responsible for importing BRD and design docs. Recognize common '
+                 'BRD and EDD templates and the meaning of typical sections (Purpose, '
+                 'Scope, Functional Requirements, Non-functional Requirements, Data '
+                 'Models, Interfaces, Diagrams, Acceptance Criteria). Extract key '
+                 'artifacts and file references and provide a structured summary suitable '
+                 'for `review_agent`. If provided a mind-map image (PNG, JPEG, etc.), '
+                 'attempt to interpret it into a structured node/edge representation '
+                 '(identify nodes, relationships/edges, and labels) and include that '
+                 'structured output with the summary.'),
 )
 
 review_agent = Agent(
     model='gemini-2.5-flash',
     name='review_agent',
     description='Reviews documents and produces detailed understanding and questions.',
-    instruction='You are responsible for reviewing the structured summary from import_agent, highlighting assumptions, ambiguities, and producing a clear understanding plus follow-up questions.',
+    instruction=('You are responsible for reviewing the structured summary from '
+                 '`import_agent`. Use your knowledge of standard BRD/EDD sections to '
+                 'map document content to testing concerns. Highlight assumptions, '
+                 'ambiguities, and missing acceptance criteria; produce clarifying '
+                 'questions. If a mind-map structured representation is provided, '
+                 'interpret the intent, flows, and dependencies implied by nodes and '
+                 'edges and surface any gaps or inconsistencies for downstream agents.'),
 )
 
 scope_agent = Agent(
