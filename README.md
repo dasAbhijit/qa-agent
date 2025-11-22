@@ -37,18 +37,20 @@ python -m venv .venv
 .venv\Scripts\activate
 ```
 
-2. Upgrade pip and install dependencies (create `requirements.txt` if absent):
+2. Upgrade pip and install dependencies:
 
 ```bat
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Example `requirements.txt` (add to repo if you want reproducible installs):
+The repository includes a pinned `requirements.txt` for reproducible installs. Current contents:
 
 ```
-google-adk
-# add any other SDK or client libs here
+google-adk==0.1.0
+pytest==7.4.0
+python-dotenv==1.0.0
+requests==2.31.0
 ```
 
 **Run / Verify**
