@@ -1,21 +1,5 @@
 from google.adk.agents.llm_agent import Agent
 
-# Manager agent: coordinates child agents and aggregates results
-root_agent = Agent(
-    model='gemini-2.5-flash',
-    name='root_agent',
-    description='Manager agent that coordinates child QA agents for each step.',
-    instruction=(
-        'Role: Manager QA agent coordinating child agents and aggregating outputs.\n'
-        'Goal: Produce a consolidated testing plan and estimate from BRD/EDD inputs.\n'
-        'Input: Structured JSON outputs from child agents; if available, parsed mind-map node/edge data.\n'
-        'Output: A JSON object with keys: "summary","assumptions","questions","deliverables","scope","objectives","env","estimate".\n'
-        'Format: Return valid JSON only. For each section include source references and links to original documents.\n'
-        'Behavior: Ensure each child agent receives the previous step output; validate completeness and request clarifications when data is missing.\n'
-        'Notes: Prefer explicit acceptance criteria and list any missing or ambiguous items as follow-up questions.\n'
-        'Pipeline Order: 1) import_agent 2) review_agent 3) scope_agent 4) objectives_agent 5) deliverables_agent 6) env_data_agent 7) estimate_agent'
-    ),
-)
 
 # Child agents: one agent per step so responsibilities are isolated and reusable
 import_agent = Agent(
@@ -110,3 +94,61 @@ estimate_agent = Agent(
         'Format: Return JSON only. Provide confidence levels (low/med/high) for main estimates and list deterministic assumptions explicitly.'
     ),
 )
+
+
+# Wrapper functions to expose child agents as callable tools
+def run_import_agent(input_data: str) -> str:
+    """Run import agent to normalize documents."""
+    return import_agent.run(input_data)
+
+def run_review_agent(input_data: str) -> str:
+    """Run review agent to analyze documents."""
+    return review_agent.run(input_data)
+
+def run_scope_agent(input_data: str) -> str:
+    """Run scope agent to determine testing scope."""
+    return scope_agent.run(input_data)
+
+def run_objectives_agent(input_data: str) -> str:
+    """Run objectives agent to define test objectives."""
+    return objectives_agent.run(input_data)
+
+def run_deliverables_agent(input_data: str) -> str:
+    """Run deliverables agent to list testing artifacts."""
+    return deliverables_agent.run(input_data)
+
+def run_env_data_agent(input_data: str) -> str:
+    """Run environment agent to specify infrastructure."""
+    return env_data_agent.run(input_data)
+
+def run_estimate_agent(input_data: str) -> str:
+    """Run estimate agent to produce effort estimates."""
+    return estimate_agent.run(input_data)
+
+
+# Manager agent: coordinates child agents and aggregates results
+root_agent = Agent(
+    model='gemini-2.5-flash',
+    name='root_agent',
+    description='Manager agent that coordinates child QA agents for each step.',
+    instruction=(
+        'Role: Manager QA agent coordinating child agents and aggregating outputs.\n'
+        'Goal: Produce a consolidated testing plan and estimate from BRD/EDD inputs.\n'
+        'Input: Structured JSON outputs from child agents; if available, parsed mind-map node/edge data.\n'
+        'Output: A JSON object with keys: "summary","assumptions","questions","deliverables","scope","objectives","env","estimate".\n'
+        'Format: Return valid JSON only. For each section include source references and links to original documents.\n'
+        'Behavior: Ensure each child agent receives the previous step output; validate completeness and request clarifications when data is missing.\n'
+        'Notes: Prefer explicit acceptance criteria and list any missing or ambiguous items as follow-up questions.\n'
+        'Pipeline Order: 1) import_agent 2) review_agent 3) scope_agent 4) objectives_agent 5) deliverables_agent 6) env_data_agent 7) estimate_agent'
+    ),
+    tools=[
+        run_import_agent,
+        run_review_agent,
+        run_scope_agent,
+        run_objectives_agent,
+        run_deliverables_agent,
+        run_env_data_agent,
+        run_estimate_agent,
+    ],
+)
+
