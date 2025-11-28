@@ -1,22 +1,7 @@
-from google.adk.agents.llm_agent import Agent
+from google.adk.agents.llm_agent import LlmAgent
 
 
-# Child agents: one agent per step so responsibilities are isolated and reusable
-import_agent = Agent(
-    model='gemini-2.5-flash',
-    name='import_agent',
-    description='Imports and normalizes Business Requirement and Engineering Design documents.',
-    instruction=(
-        'Role: Importer — extract and normalize content from BRD/EDD documents and images.\n'
-        'Goal: Produce a `structured_summary` JSON with document metadata, normalized sections, and parsed mind-map data when present.\n'
-        'Input: Raw documents (text, PDF) and images (PNG/JPEG).\n'
-        'Output (JSON): {"documents":[{"name","type","source"}], "sections":{section_name: text}, "references":[...], "mindmap":{"nodes":[{"id","label","type"}],"edges":[{"from","to","label"}]}}\n'
-        'Format: Return only JSON. For mind-maps, provide nodes and edges lists with stable IDs.\n'
-        'Notes: Normalize common BRD/EDD section names (e.g., Purpose, Scope, Requirements). Preserve original file references and confidence scores for parsed content.'
-    ),
-)
-
-review_agent = Agent(
+review_agent = LlmAgent(
     model='gemini-2.5-flash',
     name='review_agent',
     description='Reviews documents and produces detailed understanding and questions.',
@@ -30,7 +15,7 @@ review_agent = Agent(
     ),
 )
 
-scope_agent = Agent(
+scope_agent = LlmAgent(
     model='gemini-2.5-flash',
     name='scope_agent',
     description='Determines testing scope from reviewed documents.',
@@ -43,7 +28,7 @@ scope_agent = Agent(
     ),
 )
 
-objectives_agent = Agent(
+objectives_agent = LlmAgent(
     model='gemini-2.5-flash',
     name='objectives_agent',
     description='Defines testing objectives based on scope.',
@@ -56,7 +41,7 @@ objectives_agent = Agent(
     ),
 )
 
-deliverables_agent = Agent(
+deliverables_agent = LlmAgent(
     model='gemini-2.5-flash',
     name='deliverables_agent',
     description='Lists testing deliverables and artifacts.',
@@ -69,7 +54,7 @@ deliverables_agent = Agent(
     ),
 )
 
-env_data_agent = Agent(
+env_data_agent = LlmAgent(
     model='gemini-2.5-flash',
     name='env_data_agent',
     description='Specifies environment and data setup.',
@@ -82,7 +67,7 @@ env_data_agent = Agent(
     ),
 )
 
-estimate_agent = Agent(
+estimate_agent = LlmAgent(
     model='gemini-2.5-flash',
     name='estimate_agent',
     description='Produces testing effort estimates.',
@@ -96,38 +81,8 @@ estimate_agent = Agent(
 )
 
 
-# Wrapper functions to expose child agents as callable tools
-def run_import_agent(input_data: str) -> str:
-    """Run import agent to normalize documents."""
-    return import_agent.run(input_data)
-
-def run_review_agent(input_data: str) -> str:
-    """Run review agent to analyze documents."""
-    return review_agent.run(input_data)
-
-def run_scope_agent(input_data: str) -> str:
-    """Run scope agent to determine testing scope."""
-    return scope_agent.run(input_data)
-
-def run_objectives_agent(input_data: str) -> str:
-    """Run objectives agent to define test objectives."""
-    return objectives_agent.run(input_data)
-
-def run_deliverables_agent(input_data: str) -> str:
-    """Run deliverables agent to list testing artifacts."""
-    return deliverables_agent.run(input_data)
-
-def run_env_data_agent(input_data: str) -> str:
-    """Run environment agent to specify infrastructure."""
-    return env_data_agent.run(input_data)
-
-def run_estimate_agent(input_data: str) -> str:
-    """Run estimate agent to produce effort estimates."""
-    return estimate_agent.run(input_data)
-
-
 # Manager agent: coordinates child agents and aggregates results
-root_agent = Agent(
+root_agent = LlmAgent(
     model='gemini-2.5-flash',
     name='root_agent',
     description='Manager agent that coordinates child QA agents for each step.',
@@ -141,14 +96,20 @@ root_agent = Agent(
         'Notes: Prefer explicit acceptance criteria and list any missing or ambiguous items as follow-up questions.\n'
         'Pipeline Order: 1) import_agent 2) review_agent 3) scope_agent 4) objectives_agent 5) deliverables_agent 6) env_data_agent 7) estimate_agent'
     ),
-    tools=[
-        run_import_agent,
-        run_review_agent,
-        run_scope_agent,
-        run_objectives_agent,
-        run_deliverables_agent,
-        run_env_data_agent,
-        run_estimate_agent,
-    ],
 )
 
+# Child agents: one agent per step so responsibilities are isolated and reusable
+import_agent = LlmAgent(
+    model='gemini-2.5-flash',
+    name='import_agent',
+    description='Imports and normalizes Business Requirement and Engineering Design documents.',
+    instruction=(
+        'Role: Importer — extract and normalize content from BRD/EDD documents and images.\n'
+        'Goal: Produce a `structured_summary` JSON with document metadata, normalized sections, and parsed mind-map data when present.\n'
+        'Input: Raw documents (text, PDF) and images (PNG/JPEG).\n'
+        'Output (JSON): {"documents":[{"name","type","source"}], "sections":{section_name: text}, "references":[...], "mindmap":{"nodes":[{"id","label","type"}],"edges":[{"from","to","label"}]}}\n'
+        'Format: Return only JSON. For mind-maps, provide nodes and edges lists with stable IDs.\n'
+        'Notes: Normalize common BRD/EDD section names (e.g., Purpose, Scope, Requirements). Preserve original file references and confidence scores for parsed content.'
+    ),
+    sub_agents=[review_agent, scope_agent, objectives_agent, deliverables_agent, env_data_agent, estimate_agent],   
+)
