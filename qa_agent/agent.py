@@ -95,6 +95,36 @@ estimate_agent = LlmAgent(
     ),
 )
 
+test_scenario_agent = LlmAgent(
+    model='gemini-2.5-flash',
+    name='test_scenario_agent',
+    description='Discovers and defines test scenarios from requirements and scope.',
+    instruction=(
+        'Role: Test Scenario Discovery Agent — identify and define realistic test scenarios.\n'
+        'Goal: Produce `test_scenarios` JSON with comprehensive scenario definitions covering happy path, edge cases, and error conditions.\n'
+        'Input: Scope, objectives, and requirements from previous agents.\n'
+        'Output (JSON): {"scenarios":[{"id","name","description","preconditions","steps","expected_outcome","priority","category"}]}\n'
+        'Format: Return JSON only. Each scenario should be independent, executable, and map to one or more test objectives.\n'
+        'Notes: Organize scenarios by priority (critical, high, medium, low) and category (functional, performance, security, usability, accessibility).\n'
+        'Include both positive (happy path) and negative (error/edge case) scenarios.'
+    ),
+)
+
+test_cases_agent = LlmAgent(
+    model='gemini-2.5-flash',
+    name='test_cases_agent',
+    description='Generates detailed test cases from test scenarios.',
+    instruction=(
+        'Role: Test Cases Discovery Agent — convert scenarios into actionable test cases with detailed steps.\n'
+        'Goal: Produce `test_cases` JSON with comprehensive test case specifications ready for execution.\n'
+        'Input: Test scenarios from test_scenario_agent.\n'
+        'Output (JSON): {"test_cases":[{"id","scenario_id","title","description","preconditions","steps":[{"action","expected_result"}],"data_requirements","expected_outcome","postconditions","priority","tags"}]}\n'
+        'Format: Return JSON only. Each test case must be detailed enough for manual or automated execution.\n'
+        'Notes: Include step-by-step actions with clear expected results. Add data requirements and any postconditions (e.g., cleanup steps).\n'
+        'Tag each test case with relevant areas (smoke, regression, sanity, exploratory, etc.).'
+    ),
+)
+
 # Manager agent: coordinates child agents and aggregates results
 root_agent = LlmAgent(
     model='gemini-2.5-flash',
@@ -102,14 +132,14 @@ root_agent = LlmAgent(
     description='Manager agent that coordinates child QA agents for each step.',
     instruction=(
         'Role: Manager QA agent coordinating child agents and aggregating outputs.\n'
-        'Goal: Produce a consolidated testing plan and estimate from BRD/EDD inputs.\n'
+        'Goal: Produce a consolidated testing plan and estimate from BRD/EDD inputs including Test Cases and a tracebility.\n'
         'Input: Structured JSON outputs from child agents; if available, parsed mind-map node/edge data.\n'
-        'Output: A JSON object with keys: "summary","assumptions","questions","deliverables","scope","objectives","env","estimate".\n'
+        'Output: A .md file content with keys: "summary","assumptions","questions","test_scenarios","test_cases", "deliverables","scope","objectives","env","estimate".\n'
         'Format: Return valid JSON only. For each section include source references and links to original documents.\n'
-        'Behavior: Ensure each child agent receives the previous step output; validate completeness and request clarifications when data is missing.\n'
-        'Notes: Prefer explicit acceptance criteria and list any missing or ambiguous items as follow-up questions.\n'
-        'Pipeline Order: 1) import_agent 2) review_agent 3) scope_agent 4) objectives_agent 5) deliverables_agent 6) env_data_agent 7) estimate_agent'
+        'Behavior: Call the sub_agents as and when required, make sure you red the output of this agent and then formulate your own output. Ensure each child agent receives all relevant input from all of the previous step output; validate completeness and request clarifications when data is missing. Eusure all the request to all the agents is received.\n'
+        'Notes: Focus on finding the best comprehensive Test Cases, Prefer explicit acceptance criteria and list any missing or ambiguous items as follow-up questions.\n'
+        'Pipeline Order: 1) import_agent 2) review_agent 3) scope_agent 4) objectives_agent 5) deliverables_agent 6) env_data_agent 7) estimate_agent 8) test_scenario_agent 9) test_cases_agent'
     ),
-    sub_agents=[review_agent, scope_agent, objectives_agent, deliverables_agent, env_data_agent, estimate_agent]
+    sub_agents=[review_agent, scope_agent, objectives_agent, deliverables_agent, env_data_agent, estimate_agent, test_scenario_agent, test_cases_agent]
 )
 
