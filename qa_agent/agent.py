@@ -1,6 +1,21 @@
 from google.adk.agents.llm_agent import LlmAgent
 
 
+# Child agents: one agent per step so responsibilities are isolated and reusable
+import_agent = LlmAgent(
+    model='gemini-2.5-flash',
+    name='import_agent',
+    description='Imports and normalizes Business Requirement and Engineering Design documents.',
+    instruction=(
+        'Role: Importer — extract and normalize content from BRD/EDD documents and images.\n'
+        'Goal: Produce a `structured_summary` JSON with document metadata, normalized sections, and parsed mind-map data when present.\n'
+        'Input: Raw documents (text, PDF) and images (PNG/JPEG).\n'
+        'Output (JSON): {"documents":[{"name","type","source"}], "sections":{section_name: text}, "references":[...], "mindmap":{"nodes":[{"id","label","type"}],"edges":[{"from","to","label"}]}}\n'
+        'Format: Return only JSON. For mind-maps, provide nodes and edges lists with stable IDs.\n'
+        'Notes: Normalize common BRD/EDD section names (e.g., Purpose, Scope, Requirements). Preserve original file references and confidence scores for parsed content.'
+    )
+)
+
 review_agent = LlmAgent(
     model='gemini-2.5-flash',
     name='review_agent',
@@ -80,11 +95,10 @@ estimate_agent = LlmAgent(
     ),
 )
 
-
 # Manager agent: coordinates child agents and aggregates results
 root_agent = LlmAgent(
     model='gemini-2.5-flash',
-    name='root_agent',
+    name='software_qa_manager_agent',
     description='Manager agent that coordinates child QA agents for each step.',
     instruction=(
         'Role: Manager QA agent coordinating child agents and aggregating outputs.\n'
@@ -96,20 +110,6 @@ root_agent = LlmAgent(
         'Notes: Prefer explicit acceptance criteria and list any missing or ambiguous items as follow-up questions.\n'
         'Pipeline Order: 1) import_agent 2) review_agent 3) scope_agent 4) objectives_agent 5) deliverables_agent 6) env_data_agent 7) estimate_agent'
     ),
+    sub_agents=[review_agent, scope_agent, objectives_agent, deliverables_agent, env_data_agent, estimate_agent]
 )
 
-# Child agents: one agent per step so responsibilities are isolated and reusable
-import_agent = LlmAgent(
-    model='gemini-2.5-flash',
-    name='import_agent',
-    description='Imports and normalizes Business Requirement and Engineering Design documents.',
-    instruction=(
-        'Role: Importer — extract and normalize content from BRD/EDD documents and images.\n'
-        'Goal: Produce a `structured_summary` JSON with document metadata, normalized sections, and parsed mind-map data when present.\n'
-        'Input: Raw documents (text, PDF) and images (PNG/JPEG).\n'
-        'Output (JSON): {"documents":[{"name","type","source"}], "sections":{section_name: text}, "references":[...], "mindmap":{"nodes":[{"id","label","type"}],"edges":[{"from","to","label"}]}}\n'
-        'Format: Return only JSON. For mind-maps, provide nodes and edges lists with stable IDs.\n'
-        'Notes: Normalize common BRD/EDD section names (e.g., Purpose, Scope, Requirements). Preserve original file references and confidence scores for parsed content.'
-    ),
-    sub_agents=[review_agent, scope_agent, objectives_agent, deliverables_agent, env_data_agent, estimate_agent],   
-)
