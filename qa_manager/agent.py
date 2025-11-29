@@ -1,5 +1,13 @@
 from google.adk.agents import LlmAgent
-
+from sub_agents.import_agent.agent import import_agent
+from sub_agents.review_agent.agent import review_agent
+from sub_agents.scope_agent.agent import scope_agent
+from sub_agents.objectives_agent.agent import objectives_agent
+from sub_agents.deliverables_agent.agent import deliverables_agent
+from sub_agents.env_data_agent.agent import env_data_agent
+from sub_agents.estimate_agent.agent import estimate_agent
+from sub_agents.test_scenario_agent.agent import test_scenario_agent
+from sub_agents.test_cases_agent.agent import test_cases_agent
 
 root_agent = LlmAgent(
     model="gemini-2.5-flash",
