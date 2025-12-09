@@ -10,6 +10,10 @@ It orchestrates the complete QA engineering workflow by:
 5. Coordinating sub-agents to execute the workflow
 """
 
+# Apply telemetry patch before importing google.adk
+from .telemetry_patch import apply_telemetry_patch
+apply_telemetry_patch()
+
 from google.adk.agents import LlmAgent, SequentialAgent, BaseAgent
 from google.adk.tools import FunctionTool
 from google.adk.events import Event
